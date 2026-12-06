@@ -13,8 +13,8 @@ class mecanum_kinematics:
 
         # TODO Part 1: Complete the missing parts
         self.r=wheel_radius
-        self.lx=...
-        self.ly=...
+        self.lx=lx
+        self.ly=ly
         self.max_wheel_speed=max_wheel_speed
 
 
@@ -22,7 +22,40 @@ class mecanum_kinematics:
     def inverse_kinematics(self, vx, vy, w):
         # TODO Part 1: implement the inverse kinematics
         # (body twist -> wheel angular velocities in order).
-        return ...
+        theta=0
+
+        wheel_positions = [
+            ( self.lx,  self.ly),  # FL
+            ( self.lx, -self.ly),  # FR
+            (-self.lx,  self.ly),  # RL
+            (-self.lx, -self.ly),  # RR
+        ]
+
+        cos_theta = np.cos(theta)
+        sin_theta = np.sin(theta)
+
+        g_i = []
+        for x_i, y_i in wheel_positions:
+            wheel_matrix = np.array([
+                [ cos_theta, sin_theta, -y_i],
+                [-sin_theta, cos_theta,  x_i],
+            ])
+            g_i.append(wheel_matrix)
+
+        g_fl, g_fr, g_rl, g_rr = g_i
+
+        qdot = np.array([vx, vy, w])
+
+        ω_fl = np.array([1, np.tan(-45 * np.pi / 180)]) @ g_fl @ qdot / self.r
+        ω_fr = np.array([1, np.tan(45 * np.pi / 180)]) @ g_fr @ qdot / self.r
+        ω_rl = np.array([1, np.tan(45 * np.pi / 180)]) @ g_rl @ qdot / self.r
+        ω_rr = np.array([1, np.tan(-45 * np.pi / 180)]) @ g_rr @ qdot / self.r
+
+        wheel_speeds = np.array([ω_fl, ω_fr, ω_rl, ω_rr])
+
+        satured_wheel_speeds = self.saturate(wheel_speeds)
+
+        return satured_wheel_speeds
 
 
     # Scale ALL the wheels by the same factor so that the fastest one respects
